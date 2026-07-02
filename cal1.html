@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Web Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f4f4f9;
+        }
+
+        /* กล่องเครื่องคิดเลข */
+        .calculator {
+            width: 340px;
+            background-color: #17171c;
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0px 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        /* หน้าจอแสดงผล */
+        .display {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            height: 120px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .history {
+            font-size: 16px;
+            color: #747477;
+            margin-bottom: 5px;
+            min-height: 20px;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .result {
+            font-size: 42px;
+            font-weight: 300;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow-x: auto;
+            width: 100%;
+            text-align: right;
+        }
+
+        /* ซ่อน Scrollbar ของหน้าจอผลลัพธ์ */
+        .result::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* โครงสร้างปุ่มกด */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        /* สไตล์ปุ่มทั่วไป */
+        button {
+            border: none;
+            outline: none;
+            height: 65px;
+            border-radius: 50%;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        button:active {
+            filter: brightness(1.3);
+        }
+
+        /* สีปุ่มตัวเลข */
+        .btn-number {
+            background-color: #2c2c30;
+            color: #ffffff;
+        }
+
+        /* สีปุ่มฟังก์ชันแถวบน (C, +/-, %) */
+        .btn-top {
+            background-color: #a5a5a5;
+            color: #000000;
+        }
+
+        /* สีปุ่มเครื่องหมาย (+, -, *, /, =) */
+        .btn-operator {
+            background-color: #ff9f0a;
+            color: #ffffff;
+        }
+
+        /* ปุ่มเลข 0 ขยายกว้างซ้ายขวา */
+        .btn-zero {
+            grid-column: span 2;
+            border-radius: 40px;
+            text-align: left;
+            padding-left: 28px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="display">
+            <div class="history" id="history"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <!-- แถวที่ 1 -->
+            <button class="btn-top" onclick="clearDisplay()">C</button>
+            <button class="btn-top" onclick="toggleSign()">+/-</button>
+            <button class="btn-top" onclick="appendOperator('%')">%</button>
+            <button class="btn-operator" onclick="appendOperator('/')">÷</button>
+
+            <!-- แถวที่ 2 -->
+            <button class="btn-number" onclick="appendNumber('7')">7</button>
+            <button class="btn-number" onclick="appendNumber('8')">8</button>
+            <button class="btn-number" onclick="appendNumber('9')">9</button>
+            <button class="btn-operator" onclick="appendOperator('*')">×</button>
+
+            <!-- แถวที่ 3 -->
+            <button class="btn-number" onclick="appendNumber('4')">4</button>
+            <button class="btn-number" onclick="appendNumber('5')">5</button>
+            <button class="btn-number" onclick="appendNumber('6')">6</button>
+            <button class="btn-operator" onclick="appendOperator('-')">-</button>
+
+            <!-- แถวที่ 4 -->
+            <button class="btn-number" onclick="appendNumber('1')">1</button>
+            <button class="btn-number" onclick="appendNumber('2')">2</button>
+            <button class="btn-number" onclick="appendNumber('3')">3</button>
+            <button class="btn-operator" onclick="appendOperator('+')">+</button>
+
+            <!-- แถวที่ 5 -->
+            <button class="btn-number btn-zero" onclick="appendNumber('0')">0</button>
+            <button class="btn-number" onclick="appendNumber('.')">.</button>
+            <button class="btn-operator" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        const resultDiv = document.getElementById('result');
+        const historyDiv = document.getElementById('history');
+        let currentExpression = '';
+        let isCalculated = false;
+
+        function appendNumber(num) {
+            if (isCalculated) {
+                currentExpression = '';
+                isCalculated = false;
+            }
+            if (resultDiv.innerText === '0' && num !== '.') {
+                currentExpression = num;
+            } else {
+                currentExpression += num;
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            if (isCalculated) {
+                isCalculated = false;
+            }
+            if (currentExpression === '') {
+                if (op === '-') currentExpression += op;
+                return;
+            }
+            // ป้องกันการกดเครื่องหมายซ้ำซ้อนกัน
+            const lastChar = currentExpression.slice(-1);
+            if (['+', '-', '*', '/', '%'].includes(lastChar)) {
+                currentExpression = currentExpression.slice(0, -1) + op;
+            } else {
+                currentExpression += op;
+            }
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            currentExpression = '';
+            historyDiv.innerText = '';
+            resultDiv.innerText = '0';
+        }
+
+        function toggleSign() {
+            if (currentExpression) {
+                if (currentExpression.startsWith('-')) {
+                    currentExpression = currentExpression.substring(1);
+                } else {
+                    currentExpression = '-' + currentExpression;
+                }
+                updateDisplay();
+            }
+        }
+
+        function updateDisplay() {
+            // แทนค่าสัญลักษณ์เพื่อโชว์บนจอให้สวยงาม
+            let viewExpression = currentExpression
+                .replace(/\*/g, ' × ')
+                .replace(/\//g, ' ÷ ')
+                .replace(/\+/g, ' + ')
+                .replace(/-/g, ' - ');
+            resultDiv.innerText = viewExpression || '0';
+        }
+
+        function calculate() {
+            try {
+                if (!currentExpression) return;
+                
+                // แปลง % เป็นส่วน 100 ก่อนคำนวณ
+                let evalExpression = currentExpression.replace(/%/g, '/100');
+                let result = eval(evalExpression);
+
+                // ตรวจสอบการหารด้วยศูนย์
+                if (result === Infinity || result === -Infinity) {
+                    throw new Error('DivByZero');
+                }
+
+                historyDiv.innerText = resultDiv.innerText + ' =';
+                
+                // จัดการเรื่องทศนิยมไม่ให้ยาวเกินไป
+                if (Number.isInteger(result)) {
+                    resultDiv.innerText = result;
+                } else {
+                    resultDiv.innerText = Math.round(result * 10000) / 10000;
+                }
+
+                currentExpression = resultDiv.innerText;
+                isCalculated = true;
+            } catch (error) {
+                if (error.message === 'DivByZero') {
+                    resultDiv.innerText = 'Error: หารด้วย 0 ไม่ได้';
+                } else {
+                    resultDiv.innerText = 'Error';
+                }
+                currentExpression = '';
+                isCalculated = true;
+            }
+        }
+
+        // รองรับการกดปุ่มจากคีย์บอร์ดคอมพิวเตอร์
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9' || e.key === '.') appendNumber(e.key);
+            if (['+', '-', '*', '/'].includes(e.key)) appendOperator(e.key);
+            if (e.key === 'Enter' || e.key === '=') calculate();
+            if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') clearDisplay();
+            if (e.key === 'Backspace') {
+                currentExpression = currentExpression.slice(0, -1);
+                updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>

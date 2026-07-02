@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกม X O (Tic Tac Toe)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            background-color: #f0f2f5; 
+            margin-top: 50px; 
+        }
+        h1 { 
+            color: #333; 
+        }
+        .status { 
+            font-size: 24px; 
+            margin-bottom: 20px; 
+            font-weight: bold; 
+            color: #555; 
+        }
+        .board { 
+            display: grid; 
+            grid-template-columns: repeat(3, 100px); 
+            grid-gap: 5px; 
+            margin-bottom: 20px; 
+        }
+        .cell { 
+            width: 100px; 
+            height: 100px; 
+            background-color: #fff; 
+            border: 2px solid #333; 
+            border-radius: 8px;
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            font-size: 48px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            user-select: none; 
+            transition: background-color 0.2s; 
+        }
+        .cell:hover { 
+            background-color: #e9ecef; 
+        }
+        .cell.x { 
+            color: #e74c3c; /* สีแดงสำหรับ X */
+        }
+        .cell.o { 
+            color: #3498db; /* สีฟ้าสำหรับ O */
+        }
+        button { 
+            padding: 10px 20px; 
+            font-size: 16px; 
+            cursor: pointer; 
+            background-color: #2ecc71; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            transition: background-color 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        button:hover { 
+            background-color: #27ae60; 
+        }
+    </style>
+</head>
+<body>
+
+    <h1>เกม X O</h1>
+    <div class="status" id="status">ตาของผู้เล่น X</div>
+
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+
+    <button onclick="restartGame()">เริ่มเกมใหม่</button>
+
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('status');
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let running = false;
+
+        // รูปแบบการชนะ (แนวนอน, แนวตั้ง, แนวทแยง)
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], 
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], 
+            [0, 4, 8], [2, 4, 6]             
+        ];
+
+        initializeGame();
+
+        function initializeGame() {
+            cells.forEach(cell => cell.addEventListener('click', cellClicked));
+            running = true;
+        }
+
+        function cellClicked(e) {
+            const cell = e.target;
+            const cellIndex = cell.getAttribute('data-index');
+
+            // ถ้าช่องนั้นถูกคลิกไปแล้ว หรือเกมจบแล้ว ให้ข้ามไป
+            if (board[cellIndex] !== "" || !running) {
+                return;
+            }
+
+            updateCell(cell, cellIndex);
+            checkWinner();
+        }
+
+        function updateCell(cell, index) {
+            board[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase()); // เพิ่ม class เพื่อใส่สี
+        }
+
+        function changePlayer() {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusText.textContent = `ตาของผู้เล่น ${currentPlayer}`;
+        }
+
+        function checkWinner() {
+            let roundWon = false;
+
+            for (let i = 0; i < winConditions.length; i++) {
+                const condition = winConditions[i];
+                const cellA = board[condition[0]];
+                const cellB = board[condition[1]];
+                const cellC = board[condition[2]];
+
+                if (cellA === "" || cellB === "" || cellC === "") {
+                    continue;
+                }
+                if (cellA === cellB && cellB === cellC) {
+                    roundWon = true;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                statusText.textContent = `🎉 ผู้เล่น ${currentPlayer} ชนะ! 🎉`;
+                running = false;
+            } else if (!board.includes("")) {
+                statusText.textContent = "เสมอ!";
+                running = false;
+            } else {
+                changePlayer();
+            }
+        }
+
+        function restartGame() {
+            currentPlayer = "X";
+            board = ["", "", "", "", "", "", "", "", ""];
+            statusText.textContent = `ตาของผู้เล่น ${currentPlayer}`;
+            cells.forEach(cell => {
+                cell.textContent = "";
+                cell.classList.remove("x", "o");
+            });
+            running = true;
+        }
+    </script>
+</body>
+</html>
